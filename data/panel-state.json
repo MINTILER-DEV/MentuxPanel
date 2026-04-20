@@ -1,0 +1,37 @@
+{
+  "users": [
+    {
+      "username": "admin",
+      "role": "owner",
+      "totpEnabled": false
+    },
+    {
+      "username": "user",
+      "role": "view-only",
+      "totpEnabled": false
+    }
+  ],
+  "alerts": {
+    "email": "",
+    "discordWebhook": "",
+    "genericWebhook": "",
+    "cpuThreshold": 90,
+    "memoryThreshold": 90,
+    "diskThreshold": 90,
+    "serviceOfflineAlerts": true,
+    "failedLoginAlerts": true
+  },
+  "backups": {
+    "schedule": "manual",
+    "retentionCount": 5
+  },
+  "security": {
+    "allowList": [],
+    "denyList": [],
+    "emergencyLockMode": false,
+    "perUserActionLimits": false
+  },
+  "api": {
+    "tokens": []
+  }
+}

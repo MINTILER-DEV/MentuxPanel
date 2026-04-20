@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mentux Panel</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.min.css"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.min.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div id="toast-root" class="toast-root"></div>
+
+    <main class="app-shell">
+      <section id="login-view" class="login-layout">
+        <form id="login-form" class="login-card">
+          <div class="panel-glow"></div>
+          <p class="eyebrow">Mentux</p>
+          <h1>Server control panel</h1>
+          <p class="login-copy">
+            Authenticate to access shell sessions, host analytics, and process controls.
+          </p>
+          <label class="field">
+            <span>Username</span>
+            <input id="username" name="username" autocomplete="username" required />
+          </label>
+          <label class="field">
+            <span>Password</span>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+            />
+          </label>
+          <p id="login-error" class="form-error hidden"></p>
+          <button type="submit" class="primary-button wide">Sign in</button>
+        </form>
+      </section>
+
+      <section id="app-view" class="hidden app-frame">
+        <aside class="sidebar">
+          <div class="sidebar-brand">
+            <div class="brand-mark">M</div>
+            <div>
+              <p class="brand-name">Mentux Panel</p>
+              <p id="sidebar-user" class="brand-subtitle">Control plane</p>
+            </div>
+          </div>
+
+          <button type="button" id="global-search-button" class="search-button">
+            <span>Quick search...</span>
+            <kbd>Ctrl K</kbd>
+          </button>
+
+          <nav class="sidebar-nav">
+            <div class="nav-group">
+              <p class="nav-heading">Workspace</p>
+              <button type="button" class="nav-item active" data-view-target="overview">
+                <span>Account home</span>
+              </button>
+              <button type="button" class="nav-item" data-view-target="terminal">
+                <span>Terminal</span>
+              </button>
+              <button type="button" class="nav-item" data-view-target="analytics">
+                <span>Detailed analytics</span>
+              </button>
+            </div>
+            <div class="nav-group">
+              <p class="nav-heading">Operations</p>
+              <button type="button" class="nav-item" data-view-target="services">
+                <span>Services</span>
+              </button>
+              <button type="button" class="nav-item" data-view-target="processes">
+                <span>Process manager</span>
+              </button>
+              <button type="button" class="nav-item" data-view-target="files">
+                <span>Files</span>
+              </button>
+              <button type="button" class="nav-item" data-view-target="logs">
+                <span>Logs</span>
+              </button>
+              <button type="button" class="nav-item" data-view-target="network">
+                <span>Network</span>
+              </button>
+              <button type="button" class="nav-item" data-view-target="backups">
+                <span>Backups</span>
+              </button>
+            </div>
+            <div class="nav-group">
+              <p class="nav-heading">Platform</p>
+              <button type="button" class="nav-item" data-view-target="deployment">
+                <span>Deployment</span>
+              </button>
+              <button type="button" class="nav-item" data-view-target="databases">
+                <span>Databases</span>
+              </button>
+              <button type="button" class="nav-item" data-view-target="monitoring">
+                <span>Monitoring</span>
+              </button>
+              <button type="button" class="nav-item" data-view-target="automation">
+                <span>Automation</span>
+              </button>
+              <button type="button" class="nav-item" data-view-target="containers">
+                <span>Containers</span>
+              </button>
+              <button type="button" class="nav-item" data-view-target="updates">
+                <span>Updates</span>
+              </button>
+            </div>
+            <div class="nav-group">
+              <p class="nav-heading">Access</p>
+              <button type="button" class="nav-item" data-view-target="users">
+                <span>Users</span>
+              </button>
+              <button type="button" class="nav-item" data-view-target="security">
+                <span>Security</span>
+              </button>
+              <button type="button" class="nav-item" data-view-target="api">
+                <span>API</span>
+              </button>
+              <button type="button" class="nav-item" data-view-target="settings">
+                <span>Settings</span>
+              </button>
+            </div>
+          </nav>
+
+          <div class="sidebar-footnote">
+            <p id="session-meta" class="sidebar-note"></p>
+          </div>
+        </aside>
+
+        <div class="workspace">
+          <header class="topbar">
+            <div>
+              <p class="topbar-caption">Build</p>
+              <h1 id="page-title" class="topbar-title" data-title-base="Account home">Account home</h1>
+            </div>
+            <div class="topbar-actions">
+              <button type="button" class="ghost-button">Ask AI</button>
+              <button type="button" class="ghost-button">Support</button>
+              <button id="logout-button" type="button" class="ghost-button">Logout</button>
+            </div>
+          </header>
+
+          <section id="view-overview" class="view-panel active">
+            <div class="hero surface">
+              <div class="panel-glow"></div>
+              <div class="hero-orbit"></div>
+              <div class="hero-pills">
+                <span class="hero-pill active">Build</span>
+                <span class="hero-pill">Observe</span>
+                <span class="hero-pill">Operate</span>
+              </div>
+              <h2 id="hero-title" data-typed-text="Build and scale your server workflows">
+                Build and scale your server workflows
+              </h2>
+              <p>
+                A light, operator-focused control surface for sessions, telemetry, and
+                execution.
+              </p>
+              <div class="hero-signal">
+                <span>signal.link: stable</span>
+                <span>latency: low</span>
+                <span>console: armed</span>
+              </div>
+              <button type="button" class="hero-button" data-view-jump="terminal">
+                Open live terminal
+              </button>
+            </div>
+
+            <div class="overview-grid">
+              <article class="surface summary-card">
+                <div class="panel-glow"></div>
+                <div class="summary-head">
+                  <h3>Live compute</h3>
+                  <span id="overview-cpu" class="summary-value">0%</span>
+                </div>
+                <p>CPU usage with 2-second polling.</p>
+              </article>
+              <article class="surface summary-card">
+                <div class="panel-glow"></div>
+                <div class="summary-head">
+                  <h3>Memory pressure</h3>
+                  <span id="overview-memory" class="summary-value">0%</span>
+                </div>
+                <p id="memory-detail">0 MiB used of 0 MiB total.</p>
+              </article>
+              <article class="surface summary-card">
+                <div class="panel-glow"></div>
+                <div class="summary-head">
+                  <h3>Disk throughput</h3>
+                  <span id="overview-disk" class="summary-value">0 / 0 MiB/s</span>
+                </div>
+                <p id="load-stat">Load average 0.00 / 0.00 / 0.00</p>
+              </article>
+              <article class="surface summary-card">
+                <div class="panel-glow"></div>
+                <div class="summary-head">
+                  <h3>Uptime</h3>
+                  <span id="uptime-stat" class="summary-value">0h 0m</span>
+                </div>
+                <p id="quick-status">Quick status healthy</p>
+              </article>
+            </div>
+
+            <div class="overview-grid overview-grid-wide">
+              <article class="surface feature-card">
+                <div class="panel-glow"></div>
+                <div class="feature-head">
+                  <div>
+                    <p class="feature-label">Sessions</p>
+                    <h3>Attach or create shell workspaces</h3>
+                  </div>
+                  <button id="new-session-button" type="button" class="primary-button">
+                    New session
+                  </button>
+                </div>
+                <div id="session-list" class="session-stack"></div>
+              </article>
+
+              <article class="surface feature-card">
+                <div class="panel-glow"></div>
+                <div class="feature-head">
+                  <div>
+                    <p class="feature-label">Quick actions</p>
+                    <h3>Switch into dedicated operating views</h3>
+                  </div>
+                </div>
+                <div class="shortcut-grid">
+                  <button type="button" class="shortcut-card" data-view-jump="analytics">
+                    <strong>Detailed analytics</strong>
+                    <span>Inspect CPU, memory, and disk history in one place.</span>
+                  </button>
+                  <button type="button" class="shortcut-card" data-view-jump="processes">
+                    <strong>Process manager</strong>
+                    <span>Review live host processes and send termination signals.</span>
+                  </button>
+                  <button type="button" class="shortcut-card" data-view-jump="settings">
+                    <strong>Appearance settings</strong>
+                    <span>Default to light mode and allow optional dark mode.</span>
+                  </button>
+                  <button type="button" class="shortcut-card" data-view-jump="deployment">
+                    <strong>Deployment tools</strong>
+                    <span>Inspect templates, env files, and rollout surfaces.</span>
+                  </button>
+                </div>
+              </article>
+            </div>
+
+            <div class="overview-grid overview-grid-wide">
+              <article class="surface feature-card">
+                <div class="feature-head">
+                  <div>
+                    <p class="feature-label">Health</p>
+                    <h3>Server posture</h3>
+                  </div>
+                </div>
+                <div class="network-list">
+                  <div class="network-item">
+                    <strong>Online services</strong>
+                    <span id="online-services-stat">0 / 0</span>
+                  </div>
+                  <div class="network-item">
+                    <strong>Listening ports</strong>
+                    <span id="overview-ports-stat">0</span>
+                  </div>
+                </div>
+              </article>
+              <article class="surface feature-card">
+                <div class="feature-head">
+                  <div>
+                    <p class="feature-label">Alerts</p>
+                    <h3>Warnings and recent events</h3>
+                  </div>
+                </div>
+                <div id="overview-alerts" class="log-list"></div>
+              </article>
+            </div>
+          </section>
+
+          <section id="view-terminal" class="view-panel">
+            <div class="terminal-layout">
+              <div class="surface terminal-toolbar">
+                <div class="panel-glow"></div>
+                <div>
+                  <p class="feature-label">Shell access</p>
+                  <h2>Terminal workspace</h2>
+                  <p
+                    id="terminal-status"
+                    class="muted-copy terminal-status-line"
+                    data-status-base="No session attached"
+                  >
+                    No session attached
+                  </p>
+                </div>
+                <div class="terminal-actions">
+                  <label class="toggle-row">
+                    <span>Smart Ctrl+C / Ctrl+V</span>
+                    <button id="copy-mode-toggle" type="button" class="toggle on" aria-pressed="true">
+                      <span></span>
+                    </button>
+                  </label>
+                  <button type="button" class="primary-button" id="terminal-new-session-button">
+                    New session
+                  </button>
+                  <button type="button" class="ghost-button" id="attach-tmux-button">
+                    Attach tmux session
+                  </button>
+                  <button type="button" class="ghost-button" id="root-session-button">
+                    Open root terminal
+                  </button>
+                </div>
+              </div>
+
+              <div class="surface session-strip-panel">
+                <div class="panel-glow"></div>
+                <div class="feature-head compact">
+                  <div>
+                    <p class="feature-label">Available sessions</p>
+                    <h3>Switch attached workspace</h3>
+                  </div>
+                </div>
+                <div id="terminal-session-list" class="session-strip"></div>
+              </div>
+
+              <div class="surface terminal-surface">
+                <div class="panel-glow"></div>
+                <div id="terminal-container" class="terminal-shell"></div>
+              </div>
+            </div>
+          </section>
+
+          <section id="view-analytics" class="view-panel">
+            <div class="analytics-grid">
+              <article class="surface chart-card">
+                <div class="panel-glow"></div>
+                <div class="summary-head">
+                  <h3>CPU</h3>
+                  <span id="cpu-stat" class="summary-value">0%</span>
+                </div>
+                <canvas id="cpu-chart"></canvas>
+              </article>
+              <article class="surface chart-card">
+                <div class="panel-glow"></div>
+                <div class="summary-head">
+                  <h3>Memory</h3>
+                  <span id="memory-stat" class="summary-value">0%</span>
+                </div>
+                <canvas id="memory-chart"></canvas>
+              </article>
+              <article class="surface chart-card analytics-wide">
+                <div class="panel-glow"></div>
+                <div class="summary-head">
+                  <h3>Disk I/O</h3>
+                  <span id="disk-stat" class="summary-value">0 / 0 MiB/s</span>
+                </div>
+                <canvas id="disk-chart"></canvas>
+              </article>
+            </div>
+          </section>
+
+          <section id="view-services" class="view-panel">
+            <div class="view-stack">
+              <article class="surface page-banner">
+                <p class="feature-label">Services</p>
+                <h2>Control the host without opening another tab</h2>
+                <p class="muted-copy">
+                  Start, stop, restart, and inspect service state from one control surface.
+                </p>
+              </article>
+              <article class="surface process-surface">
+                <div class="feature-head">
+                  <div>
+                    <p class="feature-label">System units</p>
+                    <h2>Service control</h2>
+                    <p class="muted-copy">Inspect and control system services from one place.</p>
+                  </div>
+                </div>
+                <div class="process-table-wrap">
+                  <table class="process-table">
+                    <thead>
+                      <tr>
+                        <th>Service</th>
+                        <th>Load</th>
+                        <th>Active</th>
+                        <th>State</th>
+                        <th>Description</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody id="service-table"></tbody>
+                  </table>
+                </div>
+              </article>
+              <article class="surface settings-card">
+                <div class="feature-head">
+                  <div>
+                    <p class="feature-label">Bootstrap</p>
+                    <h2>Install missing host tooling</h2>
+                    <p class="muted-copy">Installs missing packages used across service and operator features.</p>
+                  </div>
+                  <button id="bootstrap-system-button" type="button" class="primary-button">Install missing tools</button>
+                </div>
+                <div id="bootstrap-warning"></div>
+                <div id="bootstrap-tooling-list" class="network-list"></div>
+              </article>
+            </div>
+          </section>
+
+          <section id="view-processes" class="view-panel">
+            <article class="surface process-surface">
+              <div class="panel-glow"></div>
+              <div class="feature-head">
+                <div>
+                  <p class="feature-label">Host visibility</p>
+                  <h2>Process manager</h2>
+                  <p id="process-scope" class="muted-copy">
+                    Processes owned by the active host user, including terminal workloads.
+                  </p>
+                </div>
+                <label class="inline-setting">
+                  <span>Hide root-owned processes</span>
+                  <button id="root-process-filter-toggle" type="button" class="toggle on" aria-pressed="true">
+                    <span></span>
+                  </button>
+                </label>
+              </div>
+              <div class="process-table-wrap">
+                <table class="process-table">
+                  <thead>
+                    <tr>
+                      <th>PID</th>
+                      <th>User</th>
+                      <th>CPU</th>
+                      <th>MEM</th>
+                      <th>Command</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="process-table"></tbody>
+                </table>
+              </div>
+            </article>
+          </section>
+
+          <section id="view-files" class="view-panel">
+            <div class="view-stack">
+              <article class="surface page-banner">
+                <p class="feature-label">Files</p>
+                <h2>Browse, upload, download, and edit workspace files</h2>
+                <p class="muted-copy">
+                  Everything stays inside the host user home tree for safer editing.
+                </p>
+              </article>
+            <div class="settings-grid">
+              <article class="surface settings-card">
+                <div class="feature-head">
+                  <div>
+                    <p class="feature-label">Files</p>
+                    <h2>Workspace browser</h2>
+                    <p id="file-path" class="muted-copy">Home directory</p>
+                  </div>
+                  <div class="topbar-actions">
+                    <input id="file-upload-input" type="file" class="hidden" />
+                    <button id="file-upload-button" type="button" class="ghost-button">Upload</button>
+                    <button id="new-folder-button" type="button" class="ghost-button">New folder</button>
+                    <button id="chmod-file-button" type="button" class="ghost-button">Chmod</button>
+                    <button id="zip-file-button" type="button" class="ghost-button">Zip</button>
+                    <button id="unzip-file-button" type="button" class="ghost-button">Unzip</button>
+                    <button id="file-up-button" type="button" class="ghost-button">Up</button>
+                  </div>
+                </div>
+                <div id="file-list" class="network-list"></div>
+              </article>
+              <article class="surface settings-card">
+                <div class="feature-head">
+                  <div>
+                    <p class="feature-label">Editor</p>
+                    <h2 id="file-editor-title">No file selected</h2>
+                  </div>
+                  <div class="topbar-actions">
+                    <button id="download-file-button" type="button" class="ghost-button">Download</button>
+                    <button id="save-file-button" type="button" class="primary-button">
+                      Save file
+                    </button>
+                  </div>
+                </div>
+                <textarea id="file-editor" class="file-editor" spellcheck="false"></textarea>
+              </article>
+            </div>
+            </div>
+          </section>
+
+          <section id="view-logs" class="view-panel">
+            <div class="view-stack">
+              <article class="surface page-banner">
+                <p class="feature-label">Logs</p>
+                <h2>Audit activity and inspect service output quickly</h2>
+                <p class="muted-copy">Switch between audit events and the currently selected service log.</p>
+              </article>
+              <article class="surface settings-card">
+                <div class="feature-head">
+                  <div>
+                    <p class="feature-label">Log stream</p>
+                    <h2>Activity and service logs</h2>
+                  </div>
+                  <div class="topbar-actions">
+                    <button id="audit-log-button" type="button" class="ghost-button">Audit log</button>
+                    <button id="service-log-button" type="button" class="ghost-button">Selected service</button>
+                  </div>
+                </div>
+                <p id="log-source-label" class="muted-copy">Showing audit log entries.</p>
+                <input id="log-search-input" class="field-input-inline" placeholder="Search logs..." />
+                <div id="log-list" class="log-list"></div>
+              </article>
+            </div>
+          </section>
+
+          <section id="view-users" class="view-panel">
+            <div class="view-stack">
+              <article class="surface page-banner">
+                <p class="feature-label">Users</p>
+                <h2>See who is operating the panel and what changed recently</h2>
+                <p class="muted-copy">Single-admin mode today, ready for future roles and multi-user flows.</p>
+              </article>
+            <div class="settings-grid">
+              <article class="surface settings-card">
+                <div class="feature-head">
+                  <div>
+                    <p class="feature-label">Users</p>
+                    <h2>Admin identity</h2>
+                  </div>
+                  <button id="add-user-button" type="button" class="primary-button">Add user</button>
+                </div>
+                <div id="user-list" class="network-list"></div>
+              </article>
+              <article class="surface settings-card">
+                <div class="feature-head">
+                  <div>
+                    <p class="feature-label">Audit</p>
+                    <h2>Recent activity</h2>
+                  </div>
+                </div>
+                <div id="audit-list" class="log-list"></div>
+              </article>
+            </div>
+            </div>
+          </section>
+
+          <section id="view-backups" class="view-panel">
+            <div class="view-stack">
+              <article class="surface page-banner">
+                <p class="feature-label">Backups</p>
+                <h2>Create, download, and restore panel snapshots</h2>
+                <p class="muted-copy">Manual tarball backups of this workspace with restore support.</p>
+              </article>
+              <article class="surface settings-card">
+                <div class="feature-head">
+                  <div>
+                    <p class="feature-label">Snapshots</p>
+                    <h2>Manual snapshots</h2>
+                    <p class="muted-copy">Create lightweight tarball backups of this panel workspace.</p>
+                  </div>
+                  <button id="create-backup-button" type="button" class="primary-button">
+                    Create backup
+                  </button>
+                </div>
+                <div id="backup-list" class="network-list"></div>
+              </article>
+            </div>
+          </section>
+
+          <section id="view-settings" class="view-panel">
+            <div class="settings-grid">
+              <article class="surface settings-card">
+                <div class="panel-glow"></div>
+                <div class="feature-head">
+                  <div>
+                    <p class="feature-label">Appearance</p>
+                    <h2>Theme controls</h2>
+                    <p class="muted-copy">
+                      The interface defaults to light mode. Dark mode is optional here.
+                    </p>
+                  </div>
+                </div>
+                <div class="theme-options">
+                  <label class="theme-option">
+                    <input type="radio" name="theme" value="light" checked />
+                    <span>
+                      <strong>Light mode</strong>
+                      <small>Default operator view with a Cloudflare-style surface.</small>
+                    </span>
+                  </label>
+                  <label class="theme-option">
+                    <input type="radio" name="theme" value="dark" />
+                    <span>
+                      <strong>Dark mode</strong>
+                      <small>Optional darker shell for lower-light environments.</small>
+                    </span>
+                  </label>
+                </div>
+              </article>
+
+              <article class="surface settings-card">
+                <div class="panel-glow"></div>
+                <div class="feature-head">
+                  <div>
+                    <p class="feature-label">Terminal behavior</p>
+                    <h2>Input preferences</h2>
+                  </div>
+                </div>
+                <label class="inline-setting">
+                  <span>Smart copy and paste behavior</span>
+                  <button id="settings-copy-mode-toggle" type="button" class="toggle on" aria-pressed="true">
+                    <span></span>
+                  </button>
+                </label>
+                <label class="inline-setting">
+                  <span>Hide root-owned processes</span>
+                  <button id="settings-root-process-filter-toggle" type="button" class="toggle on" aria-pressed="true">
+                    <span></span>
+                  </button>
+                </label>
+              </article>
+
+              <article class="surface settings-card">
+                <div class="panel-glow"></div>
+                <div class="feature-head">
+                  <div>
+                    <p class="feature-label">Panel control</p>
+                    <h2>Restart server</h2>
+                    <p class="muted-copy">Restart the Mentux panel process when a supported supervisor or restart command is available.</p>
+                  </div>
+                  <button id="restart-panel-button" type="button" class="primary-button">Restart panel</button>
+                </div>
+                <div id="restart-warning"></div>
+                <div id="restart-status" class="network-list"></div>
+              </article>
+            </div>
+          </section>
+
+          <section id="view-network" class="view-panel">
+            <div class="view-stack">
+              <article class="surface page-banner">
+                <p class="feature-label">Network</p>
+                <h2>See addresses and active ports without leaving the panel</h2>
+                <p class="muted-copy">Current interface addresses and listening ports on this host.</p>
+              </article>
+              <article class="surface settings-card">
+                <div class="panel-glow"></div>
+                <div class="feature-head">
+                  <div>
+                    <p class="feature-label">Interfaces</p>
+                    <h2>Addresses and listening ports</h2>
+                  </div>
+                </div>
+                <div class="network-grid">
+                  <div>
+                    <p class="feature-label">IPv4</p>
+                    <div id="ipv4-list" class="network-list"></div>
+                  </div>
+                  <div>
+                    <p class="feature-label">IPv6</p>
+                    <div id="ipv6-list" class="network-list"></div>
+                  </div>
+                </div>
+                <div class="port-section">
+                  <p class="feature-label">Listening ports</p>
+                  <div id="port-list" class="port-list"></div>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <section id="view-deployment" class="view-panel">
+            <div class="view-stack">
+              <article class="surface page-banner">
+                <p class="feature-label">Deployment</p>
+                <h2>Templates, env files, and rollout surfaces</h2>
+                <p class="muted-copy">A practical place to start app and service deployment work.</p>
+              </article>
+              <div id="deployment-warning"></div>
+              <div class="settings-grid">
+                <article class="surface settings-card">
+                  <div class="feature-head">
+                    <div><p class="feature-label">Templates</p><h2>Starter stacks</h2></div>
+                  </div>
+                  <div id="deployment-templates" class="network-list"></div>
+                </article>
+                <article class="surface settings-card">
+                  <div class="feature-head">
+                    <div><p class="feature-label">Environment</p><h2>Detected env files</h2></div>
+                  </div>
+                  <div id="deployment-env-files" class="network-list"></div>
+                </article>
+              </div>
+              <article class="surface settings-card">
+                <div class="feature-head">
+                  <div><p class="feature-label">Tooling</p><h2>Deployment dependencies</h2></div>
+                </div>
+                <div id="deployment-tooling" class="network-list"></div>
+              </article>
+            </div>
+          </section>
+
+          <section id="view-databases" class="view-panel">
+            <div class="view-stack">
+              <article class="surface page-banner">
+                <p class="feature-label">Databases</p>
+                <h2>Detect local database tooling and access surfaces</h2>
+                <p class="muted-copy">A lightweight first pass for DB status and operator visibility.</p>
+              </article>
+              <div id="databases-warning"></div>
+              <article class="surface settings-card">
+                <div id="database-tools" class="network-list"></div>
+              </article>
+            </div>
+          </section>
+
+          <section id="view-monitoring" class="view-panel">
+            <div class="view-stack">
+              <article class="surface page-banner">
+                <p class="feature-label">Monitoring</p>
+                <h2>Thresholds, alert channels, and live posture</h2>
+                <p class="muted-copy">Configure alert destinations and keep the machine inside safe limits.</p>
+              </article>
+              <div id="monitoring-warning"></div>
+              <div class="settings-grid">
+                <article class="surface settings-card">
+                  <div class="feature-head">
+                    <div><p class="feature-label">Alert settings</p><h2>Thresholds and channels</h2></div>
+                    <button id="save-monitoring-button" type="button" class="primary-button">Save</button>
+                  </div>
+                  <div class="form-grid">
+                    <input id="alert-email" class="field-input-inline" placeholder="Email" />
+                    <input id="alert-discord" class="field-input-inline" placeholder="Discord webhook" />
+                    <input id="alert-webhook" class="field-input-inline" placeholder="Generic webhook" />
+                    <input id="alert-cpu" class="field-input-inline" placeholder="CPU threshold" />
+                    <input id="alert-memory" class="field-input-inline" placeholder="Memory threshold" />
+                    <input id="alert-disk" class="field-input-inline" placeholder="Disk threshold" />
+                  </div>
+                </article>
+                <article class="surface settings-card">
+                  <div class="feature-head">
+                    <div><p class="feature-label">Timeline</p><h2>Recent monitoring events</h2></div>
+                  </div>
+                  <div id="monitoring-timeline" class="log-list"></div>
+                </article>
+              </div>
+            </div>
+          </section>
+
+          <section id="view-security" class="view-panel">
+            <div class="view-stack">
+              <article class="surface page-banner">
+                <p class="feature-label">Security</p>
+                <h2>Access policy, SSH keys, login history, and live sessions</h2>
+                <p class="muted-copy">Panel-side guardrails plus host-side visibility where available.</p>
+              </article>
+              <div id="security-warning"></div>
+              <div class="settings-grid">
+                <article class="surface settings-card">
+                  <div class="feature-head">
+                    <div><p class="feature-label">Policy</p><h2>Allow and deny lists</h2></div>
+                    <button id="save-security-button" type="button" class="primary-button">Save</button>
+                  </div>
+                  <div class="form-grid">
+                    <textarea id="allow-list-input" class="file-editor compact-editor" placeholder="Allow list: one IP per line"></textarea>
+                    <textarea id="deny-list-input" class="file-editor compact-editor" placeholder="Deny list: one IP per line"></textarea>
+                  </div>
+                </article>
+                <article class="surface settings-card">
+                  <div class="feature-head">
+                    <div><p class="feature-label">Host access</p><h2>SSH keys and login history</h2></div>
+                  </div>
+                  <div id="ssh-key-list" class="network-list"></div>
+                  <div id="login-history-list" class="log-list"></div>
+                </article>
+              </div>
+              <div class="settings-grid">
+                <article class="surface settings-card">
+                  <div class="feature-head">
+                    <div><p class="feature-label">Perimeter</p><h2>Firewall and proxy status</h2></div>
+                  </div>
+                  <div id="firewall-status" class="network-list"></div>
+                  <div id="reverse-proxy-status" class="network-list"></div>
+                </article>
+                <article class="surface settings-card">
+                  <div class="feature-head">
+                    <div><p class="feature-label">Certificates</p><h2>TLS visibility</h2></div>
+                  </div>
+                  <div id="certificate-status" class="log-list"></div>
+                </article>
+              </div>
+            </div>
+          </section>
+
+          <section id="view-automation" class="view-panel">
+            <div class="view-stack">
+              <article class="surface page-banner">
+                <p class="feature-label">Automation</p>
+                <h2>Cron jobs, scheduled tasks, and update automation</h2>
+                <p class="muted-copy">Edit the host crontab directly from the panel.</p>
+              </article>
+              <div id="automation-warning"></div>
+              <article class="surface settings-card">
+                <div class="feature-head">
+                  <div><p class="feature-label">Cron</p><h2>Crontab editor</h2></div>
+                  <button id="save-cron-button" type="button" class="primary-button">Save cron</button>
+                </div>
+                <textarea id="cron-editor" class="file-editor" spellcheck="false"></textarea>
+              </article>
+            </div>
+          </section>
+
+          <section id="view-containers" class="view-panel">
+            <div class="view-stack">
+              <article class="surface page-banner">
+                <p class="feature-label">Containers</p>
+                <h2>Docker containers, images, volumes, and networks</h2>
+                <p class="muted-copy">Read-only visibility into local Docker state where available.</p>
+              </article>
+              <div id="containers-warning"></div>
+              <div class="settings-grid">
+                <article class="surface settings-card"><div id="docker-containers" class="log-list"></div></article>
+                <article class="surface settings-card"><div id="docker-images" class="log-list"></div></article>
+              </div>
+              <div class="settings-grid">
+                <article class="surface settings-card">
+                  <div class="feature-head">
+                    <div><p class="feature-label">Volumes</p><h2>Persistent data</h2></div>
+                  </div>
+                  <div id="docker-volumes" class="log-list"></div>
+                </article>
+                <article class="surface settings-card">
+                  <div class="feature-head">
+                    <div><p class="feature-label">Networks</p><h2>Container networking</h2></div>
+                  </div>
+                  <div id="docker-networks" class="log-list"></div>
+                </article>
+              </div>
+            </div>
+          </section>
+
+          <section id="view-updates" class="view-panel">
+            <div class="view-stack">
+              <article class="surface page-banner">
+                <p class="feature-label">Updates</p>
+                <h2>OS package updates and rollback posture</h2>
+                <p class="muted-copy">Package visibility now, with backup-backed rollback visibility.</p>
+              </article>
+              <div id="updates-warning"></div>
+              <div class="settings-grid">
+                <article class="surface settings-card">
+                  <div class="feature-head"><div><p class="feature-label">OS</p><h2>Upgradable packages</h2></div></div>
+                  <div id="updates-list" class="log-list"></div>
+                </article>
+                <article class="surface settings-card">
+                  <div class="feature-head"><div><p class="feature-label">Panel</p><h2>Update posture</h2></div></div>
+                  <div id="panel-update-status" class="network-list"></div>
+                </article>
+              </div>
+            </div>
+          </section>
+
+          <section id="view-api" class="view-panel">
+            <div class="view-stack">
+              <article class="surface page-banner">
+                <p class="feature-label">API</p>
+                <h2>Panel tokens, health checks, and integration surface</h2>
+                <p class="muted-copy">Basic token generation and health endpoint visibility.</p>
+              </article>
+              <div id="api-warning"></div>
+              <div class="settings-grid">
+                <article class="surface settings-card">
+                  <div class="feature-head">
+                    <div><p class="feature-label">Tokens</p><h2>API access</h2></div>
+                    <button id="create-api-token-button" type="button" class="primary-button">Create token</button>
+                  </div>
+                  <div id="api-token-list" class="log-list"></div>
+                </article>
+                <article class="surface settings-card">
+                  <div class="feature-head">
+                    <div><p class="feature-label">Health</p><h2>Health check pages</h2></div>
+                  </div>
+                  <div id="health-check-list" class="network-list"></div>
+                </article>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <div id="paste-modal" class="modal hidden">
+      <div class="modal-card">
+        <h2>Paste confirmation</h2>
+        <p>
+          This paste contains multiple lines. Confirm before sending it to the shell.
+        </p>
+        <pre id="paste-preview"></pre>
+        <div class="modal-actions">
+          <button id="cancel-paste-button" type="button" class="ghost-button">Cancel</button>
+          <button id="confirm-paste-button" type="button" class="primary-button">
+            Send paste
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="root-modal" class="modal hidden">
+      <div class="modal-card">
+        <h2>Open root terminal</h2>
+        <p>Enter the sudo password to open a separate elevated shell session.</p>
+        <label class="field">
+          <span>Sudo password</span>
+          <input id="root-password" type="password" autocomplete="current-password" />
+        </label>
+        <div class="modal-actions">
+          <button id="cancel-root-button" type="button" class="ghost-button">Cancel</button>
+          <button id="confirm-root-button" type="button" class="primary-button">
+            Open root session
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="tmux-modal" class="modal hidden">
+      <div class="modal-card">
+        <h2>Attach tmux session</h2>
+        <p>Select an existing tmux session to attach inside the panel terminal.</p>
+        <div id="tmux-session-list" class="session-stack modal-session-list"></div>
+        <div class="modal-actions">
+          <button id="cancel-tmux-button" type="button" class="ghost-button">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="dialog-modal" class="modal hidden">
+      <div class="modal-card dialog-card">
+        <h2 id="dialog-title">Dialog</h2>
+        <p id="dialog-message"></p>
+        <form id="dialog-form" class="dialog-form">
+          <div id="dialog-fields" class="dialog-fields"></div>
+        </form>
+        <div class="modal-actions">
+          <button id="dialog-cancel-button" type="button" class="ghost-button">Cancel</button>
+          <button id="dialog-confirm-button" type="button" class="primary-button">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
